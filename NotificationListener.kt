@@ -5,6 +5,7 @@ import android.service.notification.StatusBarNotification
 import java.util.Collections
 
 class NotificationListener : NotificationListenerService() {
+
     companion object {
         private val recent: MutableList<String> = Collections.synchronizedList(mutableListOf())
         fun snapshot(): List<String> = synchronized(recent) { recent.toList() }
