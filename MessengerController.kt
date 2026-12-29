@@ -1,6 +1,7 @@
 package uz.phoneadmin.app
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
 import org.json.JSONObject
@@ -141,7 +142,12 @@ object MessengerController {
                 }
             }
         }
-        edit.performAction(AccessibilityNodeInfo.ACTION_IME_ENTER)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            edit.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+        } else {
+            @Suppress("DEPRECATION")
+            edit.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
         return "Xabar yuborildi (IME)"
     }
 
