@@ -26,10 +26,17 @@ object MessengerController {
         "com.android.mms"
     )
 
-    @Volatile private var service: AccessibilityService? = null
+    @Volatile
+    private var service: AccessibilityService? = null
 
-    fun attach(svc: AccessibilityService) { service = svc }
-    fun detach() { service = null }
+    fun attach(svc: AccessibilityService) {
+        service = svc
+    }
+
+    fun detach() {
+        service = null
+    }
+
     fun isReady(): Boolean = service != null
 
     fun dumpScreenText(): String {
@@ -47,7 +54,9 @@ object MessengerController {
         val desc = node.contentDescription?.toString()
         if (!text.isNullOrEmpty()) sb.append(text).append("\n")
         if (!desc.isNullOrEmpty() && desc != text) sb.append("[desc] ").append(desc).append("\n")
-        for (i in 0 until node.childCount) collectTexts(node.getChild(i), sb, depth + 1)
+        for (i in 0 until node.childCount) {
+            collectTexts(node.getChild(i), sb, depth + 1)
+        }
     }
 
     fun dumpButtons(): List<JSONObject> {
@@ -62,12 +71,16 @@ object MessengerController {
         node ?: return
         if (depth > 60) return
         if (node.isClickable && (node.text != null || node.contentDescription != null)) {
-            out.add(JSONObject()
-                .put("text", node.text?.toString() ?: "")
-                .put("desc", node.contentDescription?.toString() ?: "")
-                .put("cls", node.className?.toString()?.substringAfterLast('.') ?: ""))
+            out.add(
+                JSONObject()
+                    .put("text", node.text?.toString() ?: "")
+                    .put("desc", node.contentDescription?.toString() ?: "")
+                    .put("cls", node.className?.toString()?.substringAfterLast('.') ?: "")
+            )
         }
-        for (i in 0 until node.childCount) collectButtons(node.getChild(i), out, depth + 1)
+        for (i in 0 until node.childCount) {
+            collectButtons(node.getChild(i), out, depth + 1)
+        }
     }
 
     fun clickByText(text: String): Boolean {
@@ -97,7 +110,10 @@ object MessengerController {
             for (n in searchNodes) {
                 var cur: AccessibilityNodeInfo? = n
                 while (cur != null) {
-                    if (cur.isClickable) { cur.performAction(AccessibilityNodeInfo.ACTION_CLICK); break }
+                    if (cur.isClickable) {
+                        cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        break
+                    }
                     cur = cur.parent
                 }
             }
@@ -106,7 +122,10 @@ object MessengerController {
         val edit = findEditText(svc.rootInActiveWindow)
         if (edit != null) {
             val args = Bundle()
-            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, name)
+            args.putCharSequence(
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                name
+            )
             edit.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
             Thread.sleep(1000)
             val results = svc.rootInActiveWindow?.findAccessibilityNodeInfosByText(name)
@@ -114,7 +133,10 @@ object MessengerController {
                 for (n in results) {
                     var cur: AccessibilityNodeInfo? = n
                     while (cur != null) {
-                        if (cur.isClickable) { cur.performAction(AccessibilityNodeInfo.ACTION_CLICK); return "Chat ochildi: $name" }
+                        if (cur.isClickable) {
+                            cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                            return "Chat ochildi: $name"
+                        }
                         cur = cur.parent
                     }
                 }
@@ -128,7 +150,10 @@ object MessengerController {
         val root = svc.rootInActiveWindow ?: return "Faol oyna yo'q"
         val edit = findEditText(root) ?: return "Xabar maydoni topilmadi"
         val args = Bundle()
-        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        args.putCharSequence(
+            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+            text
+        )
         edit.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
         Thread.sleep(300)
         val send = root.findAccessibilityNodeInfosByText("Send")
@@ -137,7 +162,10 @@ object MessengerController {
             for (n in send) {
                 var cur: AccessibilityNodeInfo? = n
                 while (cur != null) {
-                    if (cur.isClickable) { cur.performAction(AccessibilityNodeInfo.ACTION_CLICK); return "Xabar yuborildi" }
+                    if (cur.isClickable) {
+                        cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        return "Xabar yuborildi"
+                    }
                     cur = cur.parent
                 }
             }
@@ -153,7 +181,9 @@ object MessengerController {
 
     private fun findEditText(root: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
         root ?: return null
-        if (root.className?.toString()?.contains("EditText") == true && root.isEditable) return root
+        if (root.className?.toString()?.contains("EditText") == true && root.isEditable) {
+            return root
+        }
         for (i in 0 until root.childCount) {
             val found = findEditText(root.getChild(i))
             if (found != null) return found
