@@ -37,7 +37,6 @@ object MessengerController {
     fun detach() { service = null; lastButtons.clear(); lastEdits.clear() }
     fun isReady(): Boolean = service != null
 
-    // JSON emas, oddiy ro'yxat qaytaradi: "0. Telegram\n1. Instagram..."
     fun dumpScreenText(): String {
         val svc = service ?: return "Accessibility xizmati ulanmagan"
         val root = svc.rootInActiveWindow ?: return "Faol oyna yo'q"
@@ -56,7 +55,6 @@ object MessengerController {
         for (i in 0 until node.childCount) collectTexts(node.getChild(i), sb, depth + 1)
     }
 
-    // Ekrandagi bosiladigan tugmalarni indekslab saqlaydi va "0. Nomi" formatida qaytaradi
     fun scanButtons(): String {
         val svc = service ?: return "Accessibility xizmati yo'q"
         val root = svc.rootInActiveWindow ?: return "Faol oyna yo'q"
@@ -72,13 +70,21 @@ object MessengerController {
             lastEdits.addAll(edits)
         }
         if (out.isEmpty()) return "Ekranda tugma topilmadi"
-        val sb = StringBuilder("Ekrandagi tugmalar:\n")
+        val sb = StringBuilder("Ekrandagi tugmalar (${out.size} ta):\n")
         out.forEachIndexed { idx, obj ->
             val label = obj.optString("text").ifEmpty { obj.optString("desc") }
             sb.append("$idx. ").append(label.take(40)).append("\n")
         }
         sb.append("Matn maydonlari: ${edits.size}")
         return sb.toString()
+    }
+
+    fun getButtonsJson(): JSONArray {
+        val arr = JSONArray()
+        synchronized(lastButtons) {
+            for (b in lastButtons) arr.put(b)
+        }
+        return arr
     }
 
     private fun collectButtons(
@@ -90,9 +96,7 @@ object MessengerController {
         node ?: return
         if (depth > 60) return
         val cls = node.className?.toString()?.substringAfterLast('.') ?: ""
-        if (cls.contains("EditText") && node.isEditable) {
-            edits.add(node)
-        }
+        if (cls.contains("EditText") && node.isEditable) edits.add(node)
         if (node.isClickable) {
             val t = node.text?.toString() ?: ""
             val d = node.contentDescription?.toString() ?: ""
@@ -103,7 +107,6 @@ object MessengerController {
         for (i in 0 until node.childCount) collectButtons(node.getChild(i), out, edits, depth + 1)
     }
 
-    // Indeks bo'yicha saqlangan tugmani bosadi
     fun clickByIndex(index: Int): String {
         val list = synchronized(lastButtons) { lastButtons.toList() }
         if (index < 0 || index >= list.size) return "Tugma topilmadi: $index"
@@ -148,19 +151,17 @@ object MessengerController {
         return false
     }
 
-    // Joriy ekrandagi matn maydoniga yozadi (chat qidirish yoki xabar yozish)
     fun setTextOnField(fieldIndex: Int, text: String): String {
         val edits = synchronized(lastEdits) { lastEdits.toList() }
-        val target = if (fieldIndex in edits.indices) edits[fieldIndex] else edits.firstOrNull()
-            ?: findEditText(service?.rootInActiveWindow)
-            ?: return "Matn maydoni topilmadi"
+        val target = if (fieldIndex in edits.indices) edits[fieldIndex]
+        else edits.firstOrNull() ?: findEditText(service?.rootInActiveWindow)
+        ?: return "Matn maydoni topilmadi"
         val args = Bundle()
         args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
         return "Yozildi: $text"
     }
 
-    // Chatni ochish: qidiruvga yozadi, birinchi natijani bosadi
     fun openChatByName(name: String): String {
         val svc = service ?: return "Accessibility xizmati yo'q"
         val root = svc.rootInActiveWindow ?: return "Faol oyna yo'q"
