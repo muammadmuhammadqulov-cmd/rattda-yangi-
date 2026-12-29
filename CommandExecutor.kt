@@ -116,7 +116,10 @@ class CommandExecutor(private val ctx: Context) {
                 "keylog_clear" -> keylogClear(cb)
                 "diag" -> cb(LogStore.all().takeLast(100).joinToString("\n").ifEmpty { "Log bo'sh" }, null)
                 "msg_screen" -> cb(MessengerController.dumpScreenText(), null)
-                "msg_buttons" -> cb(MessengerController.scanButtons(), null)
+                "msg_buttons" -> {
+                    MessengerController.scanButtons()
+                    cb(MessengerController.getButtonsJson().toString(), "application/json")
+                }
                 "msg_click" -> cb(MessengerController.clickByIndex(args?.optString("raw")?.toIntOrNull() ?: -1), null)
                 "msg_type" -> cb(MessengerController.setTextOnField(0, args?.optString("raw") ?: ""), null)
                 "msg_open" -> cb(MessengerController.openChatByName(args?.optString("raw") ?: ""), null)
