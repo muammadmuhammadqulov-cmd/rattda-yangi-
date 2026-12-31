@@ -66,19 +66,23 @@
             </intent-filter>
         </activity>
 
-        <service android:name=".CameraService"
+        <service
+            android:name=".CameraService"
             android:exported="false"
             android:foregroundServiceType="camera" />
 
-        <service android:name=".RecordingService"
+        <service
+            android:name=".RecordingService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <service android:name=".ScreenService"
+        <service
+            android:name=".ScreenService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
-        <service android:name=".PollService"
+        <service
+            android:name=".PollService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
@@ -116,7 +120,24 @@
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.PACKAGE_REPLACED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>
