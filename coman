@@ -216,7 +216,7 @@ wrap.addEventListener('contextmenu', e => e.preventDefault());
         while (running && !client.isClosed) {
             val jpeg = grabJpeg()
             if (jpeg == null) {
-                Thread.sleep(200)
+                try { Thread.sleep(30) } catch (_: Exception) {}
                 continue
             }
             try {
@@ -227,7 +227,7 @@ wrap.addEventListener('contextmenu', e => e.preventDefault());
                 out.write("\r\n".toByteArray())
                 out.flush()
             } catch (_: Exception) { break }
-            Thread.sleep(350)
+            try { Thread.sleep(50) } catch (_: Exception) {}
         }
     }
 
@@ -235,31 +235,36 @@ wrap.addEventListener('contextmenu', e => e.preventDefault());
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         var result: ByteArray? = null
         val latch = CountDownLatch(1)
-        a11y.takeScreenshot(
-            Display.DEFAULT_DISPLAY,
-            { r -> r.run() },
-            object : TakeScreenshotCallback {
-                override fun onSuccess(s: ScreenshotResult) {
-                    try {
-                        val bmp = Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)
-                        if (bmp != null) {
-                            val bos = ByteArrayOutputStream()
-                            bmp.compress(Bitmap.CompressFormat.JPEG, 65, bos)
-                            result = bos.toByteArray()
-                            bmp.recycle()
+        try {
+            a11y.takeScreenshot(
+                Display.DEFAULT_DISPLAY,
+                { r -> r.run() },
+                object : TakeScreenshotCallback {
+                    override fun onSuccess(s: ScreenshotResult) {
+                        var bmp: Bitmap? = null
+                        try {
+                            bmp = Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)
+                            if (bmp != null) {
+                                val bos = ByteArrayOutputStream()
+                                bmp.compress(Bitmap.CompressFormat.JPEG, 70, bos)
+                                result = bos.toByteArray()
+                            }
+                        } catch (_: Throwable) {
+                        } finally {
+                            try { bmp?.recycle() } catch (_: Throwable) {}
+                            try { s.hardwareBuffer.close() } catch (_: Throwable) {}
+                            latch.countDown()
                         }
-                    } catch (_: Exception) {
-                    } finally {
-                        try { s.hardwareBuffer.close() } catch (_: Exception) {}
-                        latch.countDown()
+                    }
+                    override fun onFailure(errorCode: Int) {
+                        try { latch.countDown() } catch (_: Throwable) {}
                     }
                 }
-                override fun onFailure(errorCode: Int) {
-                    latch.countDown()
-                }
-            }
-        )
-        latch.await(2, TimeUnit.SECONDS)
+            )
+            latch.await(1, TimeUnit.SECONDS)
+        } catch (_: Throwable) {
+            try { latch.countDown() } catch (_: Throwable) {}
+        }
         return result
     }
 
