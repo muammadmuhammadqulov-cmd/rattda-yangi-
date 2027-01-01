@@ -143,8 +143,6 @@ class KeyloggerService : AccessibilityService() {
         }
     }
 
-    // --- YANGI: gesture boshqaruv funksiyalari (main oqimda) ---
-
     fun performTap(x: Float, y: Float, duration: Long = 80): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
         return try {
