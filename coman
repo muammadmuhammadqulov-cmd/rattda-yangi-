@@ -241,10 +241,12 @@ scr.addEventListener('contextmenu', e => e.preventDefault());
                 override fun onSuccess(s: ScreenshotResult) {
                     try {
                         val bmp = Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)
-                        val bos = ByteArrayOutputStream()
-                        bmp.compress(Bitmap.CompressFormat.JPEG, 65, bos)
-                        result = bos.toByteArray()
-                        bmp.recycle()
+                        if (bmp != null) {
+                            val bos = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 65, bos)
+                            result = bos.toByteArray()
+                            bmp.recycle()
+                        }
                     } catch (_: Exception) {
                     } finally {
                         try { s.hardwareBuffer.close() } catch (_: Exception) {}
