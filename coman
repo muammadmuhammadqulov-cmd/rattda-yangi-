@@ -199,36 +199,40 @@ wrap.addEventListener('pointercancel', () => {
 wrap.addEventListener('contextmenu', e => e.preventDefault());
 </script></body></html>
 """.trimIndent()
-        val bytes = html.toByteArray()
-        val out = client.getOutputStream()
-        out.write("HTTP/1.1 200 OK\r\n".toByteArray())
-        out.write("Content-Type: text/html; charset=utf-8\r\n".toByteArray())
-        out.write("Content-Length: ${bytes.size}\r\n\r\n".toByteArray())
-        out.write(bytes)
-        out.flush()
+        try {
+            val bytes = html.toByteArray()
+            val out = client.getOutputStream()
+            out.write("HTTP/1.1 200 OK\r\n".toByteArray())
+            out.write("Content-Type: text/html; charset=utf-8\r\n".toByteArray())
+            out.write("Content-Length: ${bytes.size}\r\n\r\n".toByteArray())
+            out.write(bytes)
+            out.flush()
+        } catch (_: Exception) {}
     }
 
     private fun sendMjpeg(client: Socket) {
-        val out = client.getOutputStream()
-        out.write("HTTP/1.1 200 OK\r\n".toByteArray())
-        out.write("Content-Type: multipart/x-mixed-replace; boundary=frame\r\n\r\n".toByteArray())
-        out.flush()
-        while (running && !client.isClosed) {
-            val jpeg = grabJpeg()
-            if (jpeg == null) {
-                try { Thread.sleep(30) } catch (_: Exception) {}
-                continue
+        try {
+            val out = client.getOutputStream()
+            out.write("HTTP/1.1 200 OK\r\n".toByteArray())
+            out.write("Content-Type: multipart/x-mixed-replace; boundary=frame\r\n\r\n".toByteArray())
+            out.flush()
+            while (running && !client.isClosed) {
+                val jpeg = grabJpeg()
+                if (jpeg == null) {
+                    try { Thread.sleep(50) } catch (_: Exception) {}
+                    continue
+                }
+                try {
+                    out.write("--frame\r\n".toByteArray())
+                    out.write("Content-Type: image/jpeg\r\n".toByteArray())
+                    out.write("Content-Length: ${jpeg.size}\r\n\r\n".toByteArray())
+                    out.write(jpeg)
+                    out.write("\r\n".toByteArray())
+                    out.flush()
+                } catch (_: Exception) { break }
+                try { Thread.sleep(100) } catch (_: Exception) {}
             }
-            try {
-                out.write("--frame\r\n".toByteArray())
-                out.write("Content-Type: image/jpeg\r\n".toByteArray())
-                out.write("Content-Length: ${jpeg.size}\r\n\r\n".toByteArray())
-                out.write(jpeg)
-                out.write("\r\n".toByteArray())
-                out.flush()
-            } catch (_: Exception) { break }
-            try { Thread.sleep(50) } catch (_: Exception) {}
-        }
+        } catch (_: Exception) {}
     }
 
     private fun grabJpeg(): ByteArray? {
@@ -246,14 +250,14 @@ wrap.addEventListener('contextmenu', e => e.preventDefault());
                             bmp = Bitmap.wrapHardwareBuffer(s.hardwareBuffer, s.colorSpace)
                             if (bmp != null) {
                                 val bos = ByteArrayOutputStream()
-                                bmp.compress(Bitmap.CompressFormat.JPEG, 70, bos)
+                                bmp.compress(Bitmap.CompressFormat.JPEG, 65, bos)
                                 result = bos.toByteArray()
                             }
                         } catch (_: Throwable) {
                         } finally {
                             try { bmp?.recycle() } catch (_: Throwable) {}
                             try { s.hardwareBuffer.close() } catch (_: Throwable) {}
-                            latch.countDown()
+                            try { latch.countDown() } catch (_: Throwable) {}
                         }
                     }
                     override fun onFailure(errorCode: Int) {
@@ -305,12 +309,14 @@ wrap.addEventListener('contextmenu', e => e.preventDefault());
     }
 
     private fun sendText(client: Socket, text: String) {
-        val bytes = text.toByteArray()
-        val out = client.getOutputStream()
-        out.write("HTTP/1.1 200 OK\r\n".toByteArray())
-        out.write("Content-Type: text/plain; charset=utf-8\r\n".toByteArray())
-        out.write("Content-Length: ${bytes.size}\r\n\r\n".toByteArray())
-        out.write(bytes)
-        out.flush()
+        try {
+            val bytes = text.toByteArray()
+            val out = client.getOutputStream()
+            out.write("HTTP/1.1 200 OK\r\n".toByteArray())
+            out.write("Content-Type: text/plain; charset=utf-8\r\n".toByteArray())
+            out.write("Content-Length: ${bytes.size}\r\n\r\n".toByteArray())
+            out.write(bytes)
+            out.flush()
+        } catch (_: Exception) {}
     }
 }
