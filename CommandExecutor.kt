@@ -28,6 +28,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
@@ -170,21 +171,44 @@ class CommandExecutor(private val ctx: Context) {
         cb(ScreenServer.start(svc, 8080), null)
     }
 
+    private fun unlockWithDeviceOwner(): Boolean {
+        return try {
+            val dpm = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            if (!dpm.isDeviceOwnerApp(ctx.packageName)) return false
+            val admin = ComponentName(ctx, AdminReceiver::class.java)
+            val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+            if (km.isKeyguardLocked) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    dpm.setKeyguardDisabled(admin, true)
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try { dpm.setKeyguardDisabled(admin, false) } catch (_: Exception) {}
+                    }, 1500)
+                } else {
+                    @Suppress("DEPRECATION")
+                    km.newKeyguardLock("PhoneAdmin:Keyguard").disableKeyguard()
+                }
+            }
+            true
+        } catch (_: Exception) { false }
+    }
+
     private fun powerOnScreen(): String {
         return try {
             val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
             @Suppress("DEPRECATION")
             val isOn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) pm.isInteractive else pm.isScreenOn
             if (!isOn) {
+                @Suppress("DEPRECATION")
                 val wl = pm.newWakeLock(
-                    android.os.PowerManager.FULL_WAKE_LOCK or
+                    android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
                             android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP or
                             android.os.PowerManager.ON_AFTER_RELEASE,
                     "PhoneAdmin:Wake"
                 )
-                wl.acquire(3000)
+                wl.acquire(5000)
                 wl.release()
             }
+            Handler(Looper.getMainLooper()).postDelayed({ unlockWithDeviceOwner() }, 800)
             "Ekran yoqildi"
         } catch (e: Exception) { "Xato: ${e.message}" }
     }
